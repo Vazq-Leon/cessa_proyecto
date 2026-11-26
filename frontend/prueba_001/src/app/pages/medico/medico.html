@@ -1,0 +1,129 @@
+<div class="topbar">
+  <span>CONSULTORIO {{ auth.sesionActual()?.nucleo === 'FORANEO' ? 'FORANEOS' : 'NUCLEO ' + auth.sesionActual()?.nucleo }} // {{ auth.sesionActual()?.nombre }}</span>
+  <button type="button" (click)="auth.logout()">CERRAR SESION</button>
+</div>
+
+@if (mensajeConfirmacion()) {
+  <div class="alert-box">
+    {{ mensajeConfirmacion() }}
+    <button type="button" style="margin-left: 8px;" (click)="mensajeConfirmacion.set(null)">OK</button>
+  </div>
+}
+
+<!-- LAYOUT PRINCIPAL: IZQUIERDA (BUSQUEDA Y SOLICITUD) + DERECHA (BARRA LATERAL CON ARCHIVOS EN CONSULTORIO) -->
+<div class="main-grid">
+  <div>
+    <!-- BUSCADOR POR NOMBRE, CURP O NSS -->
+    <div class="panel toolbar">
+      <input
+        type="text"
+        [ngModel]="criterio()"
+        (ngModelChange)="criterio.set($event)"
+        placeholder="BUSCAR PACIENTE POR NOMBRE, CURP O NSS..."
+        class="grow"
+      />
+    </div>
+
+    <!-- RESULTADOS DE PACIENTES -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>PACIENTES DE {{ auth.sesionActual()?.nucleo === 'FORANEO' ? 'FORANEOS' : 'NUCLEO ' + auth.sesionActual()?.nucleo }} ({{ resultadosPacientes().length }})</span>
+        <span class="muted">SE EXTRAE CARPETA FAMILIAR COMPLETA</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>PACIENTE</th>
+            <th>CURP / NSS</th>
+            <th>CARPETA FAMILIAR</th>
+            <th>UBICACION</th>
+            <th>SOLICITAR</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of resultadosPacientes(); track item.integrante.id) {
+            <tr>
+              <td><b>{{ item.integrante.nombre }}</b></td>
+              <td>
+                CURP: {{ item.integrante.curp || '-' }}<br />
+                <span class="muted">NSS: {{ item.integrante.nss || '-' }}</span>
+              </td>
+              <td>
+                <b>{{ item.expediente.numeroExpediente }}</b> ({{ item.expediente.familia }})<br />
+                <span class="muted">{{ item.expediente.integrantes.length }} EXP. INDIVIDUALES</span>
+              </td>
+              <td>
+                @if (item.expediente.enArchivo) {
+                  <span class="tag">EN ARCHIVO</span>
+                } @else {
+                  <span class="tag tag-out">EN MI CONSULTORIO</span>
+                }
+              </td>
+              <td>
+                @if (item.expediente.enArchivo) {
+                  <button type="button" (click)="solicitar(item)">SOLICITAR</button>
+                } @else {
+                  <button type="button" disabled>YA EN CONSULTORIO</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="muted">NO SE ENCONTRARON PACIENTES CON ESE CRITERIO.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BARRA LATERAL DERECHA: ARCHIVOS QUE TIENE EL MEDICO CON EL + SOLICITUDES -->
+  <aside class="sidebar">
+    <div class="panel">
+      <div class="panel-title">
+        <span>ARCHIVOS CONMIGO</span>
+        <span>{{ expedientesEnMiConsultorio().length }}</span>
+      </div>
+
+      @for (exp of expedientesEnMiConsultorio(); track exp.id) {
+        <div class="side-item">
+          <div><b>{{ exp.numeroExpediente }}</b> - {{ exp.familia }}</div>
+          <div class="muted">MOTIVO: {{ exp.prestamoActual?.integranteMotivo }}</div>
+          <div class="muted">SALIO: {{ exp.prestamoActual?.fechaSalida }}</div>
+          <div style="margin-top: 4px; font-size: 12px;">
+            <b>EXPEDIENTES EN CARPETA ({{ exp.integrantes.length }}):</b>
+            <ul class="raw-list">
+              @for (i of exp.integrantes; track i.id) {
+                <li>{{ i.nombre }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+      } @empty {
+        <div class="muted">NO TIENES CARPETAS FISICAS EN CONSULTORIO.</div>
+      }
+
+      <div class="panel-title" style="margin-top: 16px;">
+        <span>MIS SOLICITUDES</span>
+        <span>{{ misSolicitudes().length }}</span>
+      </div>
+
+      @for (s of misSolicitudes(); track s.id) {
+        <div class="side-item">
+          <div><b>{{ s.numeroExpediente }}</b> - {{ s.integranteSolicitado }}</div>
+          <div class="muted">{{ s.fechaSolicitud }}</div>
+          <div style="margin-top: 2px;">
+            @if (s.atendida) {
+              <span class="tag tag-out">ENTREGADO</span>
+            } @else {
+              <span class="tag tag-warn">PENDIENTE EN ARCHIVO</span>
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="muted">SIN SOLICITUDES ENVIADAS.</div>
+      }
+    </div>
+  </aside>
+</div>

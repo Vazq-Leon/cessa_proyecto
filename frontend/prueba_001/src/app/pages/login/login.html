@@ -1,0 +1,104 @@
+<div class="login-wrap">
+  <div class="topbar">
+    <span>CESSA // EXPEDIENTES CLINICOS</span>
+    <span>LOCAL</span>
+  </div>
+
+  <div class="panel">
+    @if (pantallaLogin() === null) {
+      <p style="margin-bottom: 12px;">SELECCIONE EL AREA DE ACCESO:</p>
+      <div class="role-buttons">
+        <button type="button" class="big-btn" (click)="abrirAcceso('archivo')">
+          [ 1 ] ARCHIVO
+        </button>
+        <button type="button" class="big-btn" (click)="abrirAcceso('medico')">
+          [ 2 ] MEDICO
+        </button>
+      </div>
+    }
+
+    @if (pantallaLogin() === 'archivo') {
+      <div class="panel-title">
+        <span>ACCESO // ARCHIVO CLINICO</span>
+        <button type="button" (click)="volverInicio()">&lt; VOLVER</button>
+      </div>
+
+      @if (error()) {
+        <div class="alert-box">{{ error() }}</div>
+      }
+
+      <form (ngSubmit)="ingresar()" class="raw-form">
+        <label>
+          USUARIO:
+          <input
+            type="text"
+            [ngModel]="usuario()"
+            (ngModelChange)="usuario.set($event)"
+            name="usuario"
+            required
+          />
+        </label>
+
+        <label>
+          CONTRASENA:
+          <input
+            type="password"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            name="password"
+            required
+          />
+        </label>
+
+        <button type="submit">ENTRAR A ARCHIVO</button>
+      </form>
+
+      <div class="hint">
+        PRUEBA: usuario <b>archivo</b> | pass <b>123</b>
+      </div>
+    }
+
+    @if (pantallaLogin() === 'medico') {
+      <div class="panel-title">
+        <span>ACCESO // MEDICOS DE NUCLEO (1-5 Y FORANEOS)</span>
+        <button type="button" (click)="volverInicio()">&lt; VOLVER</button>
+      </div>
+
+      @if (error()) {
+        <div class="alert-box">{{ error() }}</div>
+      }
+
+      <form (ngSubmit)="ingresar()" class="raw-form">
+        <label>
+          USUARIO MEDICO:
+          <input
+            type="text"
+            [ngModel]="usuario()"
+            (ngModelChange)="usuario.set($event)"
+            name="usuario"
+            required
+          />
+        </label>
+
+        <label>
+          CONTRASENA:
+          <input
+            type="password"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            name="password"
+            required
+          />
+        </label>
+
+        <button type="submit">ENTRAR A CONSULTORIO</button>
+      </form>
+
+      <div class="hint">
+        PRUEBA MEDICOS (pass: <b>123</b>):<br />
+        <b>gladys</b> (NUCLEO 1) | <b>pedro</b> (NUCLEO 2) | <b>regino</b> (NUCLEO 3) |
+        <b>karla</b> (NUCLEO 4) | <b>tania</b> (NUCLEO 5) | <b>alejandro</b> (FORANEOS)
+      </div>
+    }
+  </div>
+</div>

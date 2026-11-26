@@ -1,0 +1,77 @@
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 330px;
+  gap: 12px;
+  align-items: start;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.form-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-weight: bold;
+  font-size: 12px;
+}
+
+.raw-list {
+  margin-left: 16px;
+  margin-top: 4px;
+}
+
+.btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.selected-row {
+  background: #f0f0f0;
+}
+
+.sidebar {
+  position: sticky;
+  top: 12px;
+}
+
+.raw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notes-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.note-item {
+  border-left: 3px solid #000000;
+  background: #f7f7f7;
+  padding: 6px 8px;
+}
+
+.note-meta {
+  font-size: 11px;
+  color: #444444;
+  font-weight: bold;
+  margin-bottom: 2px;
+}

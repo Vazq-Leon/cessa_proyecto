@@ -1,0 +1,400 @@
+<div class="topbar">
+  <span>ARCHIVO CLINICO // {{ auth.sesionActual()?.nombre }}</span>
+  <button type="button" (click)="auth.logout()">CERRAR SESION</button>
+</div>
+
+<!-- PILA DE SOLICITUDES DE MEDICOS -->
+<div class="panel">
+  <div class="panel-title">
+    <span>SOLICITUDES DE MEDICOS EN PILA ({{ solicitudesPendientes().length }})</span>
+    <span class="muted">MAS RECIENTE ARRIBA</span>
+  </div>
+
+  @if (solicitudesPendientes().length === 0) {
+    <div class="muted">SIN SOLICITUDES PENDIENTES.</div>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>HORA</th>
+          <th>MEDICO / NUCLEO</th>
+          <th>CARPETA FAMILIAR</th>
+          <th>PACIENTE (MOTIVO)</th>
+          <th>ACCION</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (sol of solicitudesPendientes(); track sol.id) {
+          <tr>
+            <td>{{ sol.fechaSolicitud }}</td>
+            <td>{{ sol.medicoNombre }} ({{ sol.nucleoMedico === 'FORANEO' ? 'FORANEO' : 'N' + sol.nucleoMedico }})</td>
+            <td><b>{{ sol.numeroExpediente }}</b> - {{ sol.familia }}</td>
+            <td><b>{{ sol.integranteSolicitado }}</b></td>
+            <td>
+              <button
+                type="button"
+                (click)="expService.registrarSalida(sol.expedienteId, sol.medicoNombre, sol.nucleoMedico, sol.integranteSolicitado, sol.id)"
+              >
+                ENTREGAR CARPETA
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- LAYOUT PRINCIPAL: IZQUIERDA (EXPEDIENTES) + DERECHA (NOTAS APILADAS) -->
+<div class="main-grid">
+  <div>
+    <!-- FILTROS Y NUEVO -->
+    <div class="panel toolbar">
+      <input
+        type="text"
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+        placeholder="BUSCAR NUMERO, FAMILIA, NOMBRE, CURP O NSS..."
+        class="grow"
+      />
+
+      <select [ngModel]="filtroNucleo()" (ngModelChange)="filtroNucleo.set($event)">
+        <option value="TODOS">TODOS LOS NUCLEOS</option>
+        <option value="1">NUCLEO 1</option>
+        <option value="2">NUCLEO 2</option>
+        <option value="3">NUCLEO 3</option>
+        <option value="4">NUCLEO 4</option>
+        <option value="5">NUCLEO 5</option>
+        <option value="FORANEO">FORANEOS</option>
+      </select>
+
+      <button type="button" (click)="abrirCrear()">+ NUEVO EXPEDIENTE</button>
+    </div>
+
+    <!-- FORMULARIO ALTA / EDICION -->
+    @if (modoFormulario() !== 'cerrado') {
+      <div class="panel">
+        <div class="panel-title">
+          <span>{{ modoFormulario() === 'crear' ? 'ALTA DE CARPETA FAMILIAR' : 'CORREGIR EXPEDIENTE' }}</span>
+          <button type="button" (click)="modoFormulario.set('cerrado')">CERRAR</button>
+        </div>
+
+        <form (ngSubmit)="guardarFormulario()">
+          <div class="form-row">
+            <label>
+              TIPO:
+              <select
+                [ngModel]="formEsForaneo()"
+                (ngModelChange)="onCambioTipoForaneo($event)"
+                name="esForaneo"
+              >
+                <option [ngValue]="false">NUCLEO LOCAL (1-5)</option>
+                <option [ngValue]="true">FORANEO (-F)</option>
+              </select>
+            </label>
+
+            @if (!formEsForaneo()) {
+              <label>
+                NUCLEO:
+                <select
+                  [ngModel]="formNucleo()"
+                  (ngModelChange)="onCambioNucleo($event)"
+                  name="nucleo"
+                >
+                  <option value="1">NUCLEO 1</option>
+                  <option value="2">NUCLEO 2</option>
+                  <option value="3">NUCLEO 3</option>
+                  <option value="4">NUCLEO 4</option>
+                  <option value="5">NUCLEO 5</option>
+                </select>
+              </label>
+
+              <label>
+                AGEB:
+                <input
+                  type="text"
+                  [ngModel]="formAgeb()"
+                  (ngModelChange)="onCambioCampoUbicacion('ageb', $event)"
+                  name="ageb"
+                  style="width: 90px;"
+                />
+              </label>
+
+              <label>
+                MANZANA:
+                <input
+                  type="text"
+                  [ngModel]="formManzana()"
+                  (ngModelChange)="onCambioCampoUbicacion('manzana', $event)"
+                  name="manzana"
+                  style="width: 80px;"
+                />
+              </label>
+
+              <label>
+                CASA:
+                <input
+                  type="text"
+                  [ngModel]="formCasa()"
+                  (ngModelChange)="onCambioCampoUbicacion('casa', $event)"
+                  name="casa"
+                  style="width: 80px;"
+                />
+              </label>
+            } @else {
+              <label>
+                FOLIO FORANEO:
+                <input
+                  type="text"
+                  [ngModel]="formFolioForaneo()"
+                  (ngModelChange)="onCambioCampoUbicacion('folio', $event)"
+                  name="folioForaneo"
+                  placeholder="EJ. 2285"
+                  style="width: 110px;"
+                />
+              </label>
+
+              <label>
+                LOCALIDAD:
+                <input
+                  type="text"
+                  [ngModel]="formLocalidad()"
+                  (ngModelChange)="formLocalidad.set($event)"
+                  name="localidad"
+                />
+              </label>
+            }
+
+            <label>
+              MEDICO ASIGNADO:
+              <input type="text" [value]="formMedicoAsignado()" disabled />
+            </label>
+          </div>
+
+          <div class="form-row" style="margin-top: 10px;">
+            <label class="grow">
+              APELLIDO DE LA FAMILIA:
+              <input
+                type="text"
+                [ngModel]="formFamilia()"
+                (ngModelChange)="formFamilia.set($event)"
+                name="familia"
+                required
+              />
+            </label>
+
+            <label>
+              NUM. EXPEDIENTE (AUTO / EDITABLE):
+              <div style="display: flex; gap: 4px;">
+                <input
+                  type="text"
+                  [ngModel]="formNumeroExpediente()"
+                  (ngModelChange)="onEditarNumeroManual($event)"
+                  name="numeroExpediente"
+                  required
+                />
+                @if (numeroManualEditado()) {
+                  <button type="button" (click)="restaurarAutogenerado()">AUTO</button>
+                }
+              </div>
+            </label>
+          </div>
+
+          @if (estadoNumeroActual().huboDuplicado) {
+            <div class="alert-box" style="margin-top: 8px;">
+              DUPLICADO DETECTADO: SE GUARDARA COMO {{ estadoNumeroActual().final }}
+            </div>
+          }
+
+          <div style="margin-top: 12px;">
+            <div class="panel-title">
+              <span>EXPEDIENTES INDIVIDUALES EN CARPETA ({{ formIntegrantes().length }})</span>
+              <button type="button" (click)="agregarFilaIntegrante()">+ INTEGRANTE</button>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>NOMBRE COMPLETO</th>
+                  <th>CURP</th>
+                  <th>NSS</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (intg of formIntegrantes(); track intg.id) {
+                  <tr>
+                    <td>
+                      <input type="text" [(ngModel)]="intg.nombre" [name]="'nom_' + intg.id" style="width: 100%;" />
+                    </td>
+                    <td>
+                      <input type="text" [(ngModel)]="intg.curp" [name]="'curp_' + intg.id" style="width: 100%;" />
+                    </td>
+                    <td>
+                      <input type="text" [(ngModel)]="intg.nss" [name]="'nss_' + intg.id" style="width: 100%;" />
+                    </td>
+                    <td>
+                      <button type="button" (click)="quitarFilaIntegrante(intg.id)">X</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div style="margin-top: 10px;">
+            <button type="submit">GUARDAR EXPEDIENTE</button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <!-- SALIDA MANUAL -->
+    @if (salidaExpediente(); as salExp) {
+      <div class="panel">
+        <div class="panel-title">
+          <span>SALIDA FISICA // CARPETA {{ salExp.numeroExpediente }} ({{ salExp.familia }})</span>
+          <button type="button" (click)="salidaExpediente.set(null)">CANCELAR</button>
+        </div>
+        <div class="form-row">
+          <label>
+            MEDICO DESTINO ({{ salExp.nucleo === 'FORANEO' ? 'FORANEOS' : 'NUCLEO ' + salExp.nucleo }}):
+            <input type="text" [value]="salExp.medicoAsignado" disabled />
+          </label>
+          <label class="grow">
+            PACIENTE QUE MOTIVA CONSULTA:
+            <input type="text" [ngModel]="salidaIntegrante()" (ngModelChange)="salidaIntegrante.set($event)" />
+          </label>
+          <button type="button" (click)="confirmarSalidaManual()">CONFIRMAR SALIDA</button>
+        </div>
+      </div>
+    }
+
+    <!-- TABLA DE CARPETAS FAMILIARES -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>CARPETAS FAMILIARES ({{ expedientesFiltrados().length }})</span>
+        <span class="muted">CLIC EN UNA FILA PARA VER NOTAS</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>EXPEDIENTE</th>
+            <th>NUCLEO / UBICACION</th>
+            <th>FAMILIA E INTEGRANTES</th>
+            <th>ESTADO</th>
+            <th>ACCIONES</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (exp of expedientesFiltrados(); track exp.id) {
+            <tr
+              (click)="seleccionadoId.set(exp.id)"
+              [class.selected-row]="seleccionadoId() === exp.id"
+            >
+              <td>
+                <b>{{ exp.numeroExpediente }}</b><br />
+                <span class="muted">{{ exp.medicoAsignado }}</span>
+              </td>
+              <td>
+                @if (exp.esForaneo) {
+                  FORANEO<br />
+                  <span class="muted">{{ exp.localidad || '-' }}</span>
+                } @else {
+                  NUCLEO {{ exp.nucleo }}<br />
+                  <span class="muted">AGEB {{ exp.ageb || '-' }} | MZ {{ exp.manzana || '-' }} | CASA {{ exp.casa || '-' }}</span>
+                }
+              </td>
+              <td>
+                <b>{{ exp.familia }}</b> <span class="muted">({{ exp.integrantes.length }} EXP.)</span>
+                <ul class="raw-list">
+                  @for (i of exp.integrantes; track i.id) {
+                    <li>{{ i.nombre }} <span class="muted">[{{ i.curp || 'SIN CURP' }} | {{ i.nss || 'SIN NSS' }}]</span></li>
+                  }
+                </ul>
+              </td>
+              <td>
+                @if (exp.enArchivo) {
+                  <span class="tag">EN ARCHIVO</span>
+                } @else {
+                  <span class="tag tag-out">EN CONSULTORIO</span><br />
+                  <span class="muted">
+                    {{ exp.prestamoActual?.medicoNombre }}<br />
+                    PACIENTE: {{ exp.prestamoActual?.integranteMotivo }}<br />
+                    SALIO: {{ exp.prestamoActual?.fechaSalida }}
+                  </span>
+                }
+              </td>
+              <td (click)="$event.stopPropagation()">
+                <div class="btn-stack">
+                  <button type="button" (click)="abrirEditar(exp)">CORREGIR</button>
+                  @if (exp.enArchivo) {
+                    <button type="button" (click)="abrirSalidaManual(exp)">SALIDA</button>
+                  } @else {
+                    <button type="button" (click)="expService.registrarRegreso(exp.id)">REGRESO</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BARRA LATERAL DERECHA: NOTAS APILADAS E HISTORIAL -->
+  <aside class="sidebar">
+    <div class="panel">
+      <div class="panel-title">
+        <span>NOTAS APILADAS</span>
+        <span>{{ expedienteSeleccionado()?.numeroExpediente || '-' }}</span>
+      </div>
+
+      @if (expedienteSeleccionado(); as exp) {
+        <div style="margin-bottom: 10px;">
+          <b>{{ exp.familia }}</b><br />
+          <span class="muted">{{ exp.medicoAsignado }}</span>
+        </div>
+
+        <div class="raw-form" style="margin-bottom: 12px;">
+          <textarea
+            rows="3"
+            [ngModel]="nuevaNotaTexto()"
+            (ngModelChange)="nuevaNotaTexto.set($event)"
+            placeholder="ESCRIBIR NOTA..."
+          ></textarea>
+          <button type="button" (click)="guardarNuevaNota()">APILAR NOTA</button>
+        </div>
+
+        <div class="notes-stack">
+          @for (nota of exp.notas; track nota.id) {
+            <div class="note-item">
+              <div class="note-meta">{{ nota.fecha }} // {{ nota.autor }}</div>
+              <div>{{ nota.texto }}</div>
+            </div>
+          } @empty {
+            <div class="muted">SIN NOTAS.</div>
+          }
+        </div>
+
+        <div class="panel-title" style="margin-top: 16px;">
+          <span>SALIDAS / REGRESOS</span>
+        </div>
+        <div class="notes-stack">
+          @for (mov of exp.historialMovimientos; track mov.id) {
+            <div class="note-item">
+              <div><b>{{ mov.integranteMotivo }}</b></div>
+              <div class="muted">SALIO: {{ mov.fechaSalida }}</div>
+              <div class="muted">REGRESO: {{ mov.fechaRegreso || 'EN CONSULTORIO' }}</div>
+            </div>
+          } @empty {
+            <div class="muted">SIN MOVIMIENTOS.</div>
+          }
+        </div>
+      } @else {
+        <div class="muted">SELECCIONE UN EXPEDIENTE DE LA TABLA.</div>
+      }
+    </div>
+  </aside>
+</div>
